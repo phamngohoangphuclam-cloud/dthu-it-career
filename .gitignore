@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+database/it_career.db
+database/it_career.db-shm
+database/it_career.db-wal
+.DS_Store
+Thumbs.db
