@@ -27,12 +27,14 @@ from views.dashboard_views import (
 from views.public_views import (
     render_companies_page,
     render_company_detail_page,
+    render_forgot_password_page,
     render_home_page,
     render_job_detail_page,
     render_jobs_list_page,
     render_layout,
     render_login_page,
     render_register_page,
+    render_reset_password_page,
 )
 from views.tools_views import (
     build_standalone_cv_html,
@@ -391,6 +393,55 @@ def application(environ, start_response):
             "info",
             extra_headers=[("Set-Cookie", "session_token=; Path=/; Max-Age=0")],
         )
+
+    # QUÊN MẬT KHẨU & ĐẶT LẠI MẬT KHẨU QUA MÃ OTP 6 SỐ
+    if path == "/forgot-password":
+        if method == "GET":
+            return html_response(
+                start_response,
+                render_forgot_password_page(email=query.get("email", ""), flash=flash),
+                extra_headers=clear_flash_headers,
+            )
+        fields, _ = parse_post_data(environ)
+        otp_info, err = repo.create_password_reset_otp(fields.get("email", ""))
+        if err:
+            return redirect(start_response, "/forgot-password", err, "error")
+        return html_response(
+            start_response,
+            render_reset_password_page(
+                email=otp_info["email"],
+                demo_otp=otp_info["otp_code"],
+                full_name=otp_info["full_name"],
+                expires_at=otp_info["expires_at"],
+                flash=("success", f"Đã tạo mã xác nhận OTP 6 số cho {otp_info['email']}!"),
+            ),
+            extra_headers=clear_flash_headers,
+        )
+
+    if path == "/reset-password":
+        if method == "GET":
+            return html_response(
+                start_response,
+                render_reset_password_page(email=query.get("email", ""), flash=flash),
+                extra_headers=clear_flash_headers,
+            )
+        fields, _ = parse_post_data(environ)
+        ok, msg = repo.reset_password_with_otp(
+            email=fields.get("email", ""),
+            otp_code=fields.get("otp_code", ""),
+            new_password=fields.get("new_password", ""),
+            confirm_password=fields.get("confirm_password", ""),
+        )
+        if not ok:
+            return html_response(
+                start_response,
+                render_reset_password_page(
+                    email=fields.get("email", ""),
+                    flash=("error", msg),
+                ),
+                extra_headers=clear_flash_headers,
+            )
+        return redirect(start_response, "/login", msg, "success")
 
     # -----------------------------------------------------------------
     # 3. PHÂN QUYỀN ỨNG VIÊN (CANDIDATE)
