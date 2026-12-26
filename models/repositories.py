@@ -167,6 +167,98 @@ def get_user_by_session(token: str) -> dict | None:
     return dict(row) if row else None
 
 
+def create_password_reset_otp(email: str) -> tuple[dict | None, str | None]:
+    """Tạo mã OTP 6 chữ số (hiệu lực 15 phút) để người dùng lấy lại mật khẩu."""
+    clean_email = (email or "").strip().lower()
+    if not clean_email:
+        return None, "Vui lòng nhập địa chỉ Email đã đăng ký."
+    conn = get_connection()
+    user = conn.execute(
+        "SELECT id, full_name, email, status FROM users WHERE lower(email) = ?",
+        (clean_email,),
+    ).fetchone()
+    if not user:
+        conn.close()
+        return None, "Không tìm thấy tài khoản nào ứng với địa chỉ Email này."
+    if user["status"] != "active":
+        conn.close()
+        return None, "Tài khoản này đang bị tạm khóa, vui lòng liên hệ Quản trị viên."
+
+    otp = f"{100000 + secrets.randbelow(900000)}"
+    # Hủy các mã OTP cũ chưa dùng của tài khoản này
+    conn.execute("UPDATE password_resets SET is_used = 1 WHERE user_id = ? AND is_used = 0", (user["id"],))
+    conn.execute(
+        """INSERT INTO password_resets (user_id, email, otp_code, expires_at, is_used)
+           VALUES (?, ?, ?, datetime('now', 'localtime', '+15 minutes'), 0)""",
+        (user["id"], user["email"], otp),
+    )
+    row = conn.execute(
+        "SELECT expires_at FROM password_resets WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+        (user["id"],),
+    ).fetchone()
+    conn.commit()
+    conn.close()
+    return {
+        "user_id": user["id"],
+        "full_name": user["full_name"],
+        "email": user["email"],
+        "otp_code": otp,
+        "expires_at": row["expires_at"],
+    }, None
+
+
+def reset_password_with_otp(email: str, otp_code: str, new_password: str, confirm_password: str) -> tuple[bool, str]:
+    """Xác thực mã OTP 6 số, đổi mật khẩu mới và hủy các phiên đăng nhập cũ."""
+    clean_email = (email or "").strip().lower()
+    clean_otp = (otp_code or "").strip()
+    if not clean_email or not clean_otp:
+        return False, "Vui lòng nhập đầy đủ Email và mã xác nhận OTP."
+    if len(new_password or "") < 6:
+        return False, "Mật khẩu mới phải có tối thiểu 6 ký tự."
+    if new_password != confirm_password:
+        return False, "Mật khẩu xác nhận không khớp với mật khẩu mới."
+
+    conn = get_connection()
+    rec = conn.execute(
+        """SELECT * FROM password_resets
+           WHERE lower(email) = ? AND otp_code = ? AND is_used = 0
+           ORDER BY id DESC LIMIT 1""",
+        (clean_email, clean_otp),
+    ).fetchone()
+    if not rec:
+        conn.close()
+        return False, "Mã xác nhận OTP không đúng hoặc đã được sử dụng."
+
+    valid = conn.execute(
+        "SELECT 1 FROM password_resets WHERE id = ? AND expires_at >= datetime('now', 'localtime')",
+        (rec["id"],),
+    ).fetchone()
+    if not valid:
+        conn.execute("UPDATE password_resets SET is_used = 1 WHERE id = ?", (rec["id"],))
+        conn.commit()
+        conn.close()
+        return False, "Mã OTP đã hết hạn (quá 15 phút). Vui lòng yêu cầu gửi lại mã mới."
+
+    conn.execute(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        (hash_password(new_password), rec["user_id"]),
+    )
+    conn.execute("UPDATE password_resets SET is_used = 1 WHERE id = ?", (rec["id"],))
+    conn.execute("DELETE FROM sessions WHERE user_id = ?", (rec["user_id"],))
+    conn.execute(
+        "INSERT INTO notifications (user_id, title, message, link) VALUES (?, ?, ?, ?)",
+        (
+            rec["user_id"],
+            "🔐 Đổi mật khẩu thành công",
+            "Mật khẩu tài khoản của bạn vừa được đặt lại qua mã xác nhận OTP.",
+            "/",
+        ),
+    )
+    conn.commit()
+    conn.close()
+    return True, "Đặt lại mật khẩu thành công! Bạn hãy đăng nhập bằng mật khẩu mới nhé."
+
+
 def register_user(
     full_name: str,
     email: str,
