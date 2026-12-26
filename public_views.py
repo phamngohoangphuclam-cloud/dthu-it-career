@@ -914,7 +914,10 @@ def render_login_page(next_url: str = "", flash=None) -> str:
             <input type="email" id="login-email" name="email" class="form-control" placeholder="nhapemail@dthu.edu.vn" value="" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" required>
           </div>
           <div class="form-group">
-            <label>Mật khẩu</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+              <label style="margin:0">Mật khẩu</label>
+              <a href="/forgot-password" style="font-size:12.5px;font-weight:600">Quên mật khẩu?</a>
+            </div>
             <input type="password" id="login-password" name="password" class="form-control" placeholder="••••••••" value="" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" required>
           </div>
           <button type="submit" class="btn btn-primary btn-lg" style="width:100%">Đăng nhập ngay</button>
@@ -1012,3 +1015,97 @@ def render_register_page(flash=None) -> str:
     </div>
     """
     return render_layout("Đăng ký tài khoản", body, flash=flash)
+
+
+def render_forgot_password_page(email: str = "", flash=None) -> str:
+    body = f"""
+    <div class="container">
+      <div class="auth-wrap card">
+        <div style="text-align:center;font-size:38px;margin-bottom:6px">🔐</div>
+        <h2 style="text-align:center;font-size:23px;color:var(--emerald-dark)">Quên mật khẩu</h2>
+        <p style="text-align:center;color:var(--text-light);font-size:13.5px;margin-bottom:20px">
+          Nhập địa chỉ Email đã đăng ký để nhận mã xác nhận <strong>OTP (6 chữ số)</strong> đặt lại mật khẩu mới.
+        </p>
+
+        <form action="/forgot-password" method="POST" autocomplete="off">
+          <div class="form-group">
+            <label>Địa chỉ Email tài khoản *</label>
+            <input type="email" name="email" class="form-control" value="{e(email)}" placeholder="VD: sinhvien@dthu.edu.vn" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%">📨 Gửi mã xác nhận OTP</button>
+        </form>
+
+        <div class="demo-box" style="margin-top:16px;font-size:12.5px;color:var(--text-muted)">
+          💡 <strong>Gợi ý kiểm thử nhanh:</strong> Bạn có thể nhập email mẫu <code>sinhvien@dthu.edu.vn</code> hoặc email tài khoản bạn vừa đăng ký để nhận mã OTP 6 số.
+        </div>
+
+        <p style="text-align:center;margin-top:18px;font-size:13.5px;color:var(--text-muted)">
+          Nhớ lại mật khẩu? <a href="/login" style="font-weight:700">← Quay lại Đăng nhập</a>
+        </p>
+      </div>
+    </div>
+    """
+    return render_layout("Quên mật khẩu", body, flash=flash)
+
+
+def render_reset_password_page(
+    email: str = "",
+    demo_otp: str = "",
+    full_name: str = "",
+    expires_at: str = "",
+    flash=None,
+) -> str:
+    demo_mail_box = ""
+    if demo_otp:
+        demo_mail_box = f"""
+        <div style="background:#f0fdf4;border:1.5px solid var(--emerald);border-radius:12px;padding:15px;margin-bottom:18px">
+          <div style="font-size:12.5px;font-weight:800;color:#065f46;margin-bottom:6px">📩 HỘP THƯ MÔ PHỎNG EMAIL OTP (Chế độ Demo đồ án)</div>
+          <p style="font-size:13px;color:#1f2937;margin-bottom:8px">
+            Xin chào <strong>{e(full_name or email)}</strong>, mã xác nhận đặt lại mật khẩu của bạn là:
+          </p>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px dashed var(--emerald);border-radius:10px;padding:10px 14px">
+            <span style="font-size:24px;font-weight:800;letter-spacing:5px;color:#008f3f;font-family:Consolas,monospace">{e(demo_otp)}</span>
+            <button type="button" class="btn btn-sm btn-outline-emerald" onclick="document.getElementById('reset-otp-input').value='{e(demo_otp)}'">📋 Điền nhanh OTP</button>
+          </div>
+          <div style="font-size:11.5px;color:#4b5563;margin-top:6px">⏳ Hiệu lực đến: <strong>{e(expires_at)}</strong> (15 phút, chỉ dùng 1 lần).</div>
+        </div>
+        """
+
+    body = f"""
+    <div class="container">
+      <div class="auth-wrap card">
+        <div style="text-align:center;font-size:36px;margin-bottom:6px">🔑</div>
+        <h2 style="text-align:center;font-size:23px;color:var(--emerald-dark)">Đặt lại Mật khẩu Mới</h2>
+        <p style="text-align:center;color:var(--text-light);font-size:13.5px;margin-bottom:18px">
+          Nhập mã xác nhận OTP 6 chữ số và mật khẩu mới cho tài khoản của bạn.
+        </p>
+
+        {demo_mail_box}
+
+        <form action="/reset-password" method="POST" autocomplete="off">
+          <div class="form-group">
+            <label>Địa chỉ Email *</label>
+            <input type="email" name="email" class="form-control" value="{e(email)}" required>
+          </div>
+          <div class="form-group">
+            <label>Mã xác nhận OTP (6 chữ số) *</label>
+            <input id="reset-otp-input" type="text" name="otp_code" class="form-control" maxlength="6" placeholder="Nhập 6 chữ số OTP..." required>
+          </div>
+          <div class="form-group">
+            <label>Mật khẩu mới (tối thiểu 6 ký tự) *</label>
+            <input type="password" name="new_password" class="form-control" minlength="6" autocomplete="new-password" placeholder="Nhập mật khẩu mới..." required>
+          </div>
+          <div class="form-group">
+            <label>Xác nhận lại mật khẩu mới *</label>
+            <input type="password" name="confirm_password" class="form-control" minlength="6" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới..." required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%">✅ Xác nhận Đổi mật khẩu</button>
+        </form>
+
+        <p style="text-align:center;margin-top:16px;font-size:13px;color:var(--text-muted)">
+          Chưa nhận được mã? <a href="/forgot-password" style="font-weight:700">Gửi lại mã OTP mới</a> • <a href="/login">Đăng nhập</a>
+        </p>
+      </div>
+    </div>
+    """
+    return render_layout("Đặt lại mật khẩu", body, flash=flash)
