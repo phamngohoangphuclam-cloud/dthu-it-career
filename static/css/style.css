@@ -72,13 +72,12 @@ a:hover {
    NAVBAR (TopCV White Clean Sticky Bar)
    ========================================================= */
 .navbar {
-  background: rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(10px);
+  background: #ffffff;
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 120;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
 }
 
 .navbar-inner {
@@ -201,16 +200,16 @@ a:hover {
 
 .notif-panel {
   display: none;
-  position: absolute;
-  right: 0;
-  top: 46px;
-  width: 340px;
-  max-width: 90vw;
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  right: auto;
+  width: min(360px, calc(100vw - 32px));
   background: #fff;
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: var(--shadow-lg);
-  z-index: 200;
+  z-index: 999;
   overflow: hidden;
 }
 
