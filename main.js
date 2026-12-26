@@ -22,20 +22,27 @@ document.addEventListener("DOMContentLoaded", () => {
   roleRadios.forEach((r) => r.addEventListener("change", syncRoleFields));
   syncRoleFields();
 
-  // 3. Chuông thông báo (Dropdown tự căn lề trong khung nhìn + Đánh dấu đã đọc)
+  // 3. Chuông thông báo (Đưa panel ra body để không bị navbar kẹp tọa độ + tự căn trong màn hình)
   const notifBtn = document.getElementById("notif-toggle-btn");
   const notifPanel = document.getElementById("notif-panel");
   if (notifBtn && notifPanel) {
+    document.body.appendChild(notifPanel);
+
     function positionNotifPanel() {
       const rect = notifBtn.getBoundingClientRect();
-      const panelW = Math.min(360, window.innerWidth - 24);
-      const top = Math.min(rect.bottom + 8, window.innerHeight - 160);
-      let left = rect.right - panelW;
-      if (left < 12) left = rect.left;
-      if (left + panelW > window.innerWidth - 12) left = window.innerWidth - panelW - 12;
-      left = Math.max(12, left);
+      const panelW = Math.min(360, window.innerWidth - 32);
+      const top = Math.min(rect.bottom + 8, window.innerHeight - 180);
+      // Nếu chuông nằm gần mép trái thì mở thẳng sang phải từ mép trái nút chuông
+      let left = rect.left;
+      if (left + panelW > window.innerWidth - 16) {
+        left = rect.right - panelW;
+      }
+      left = Math.max(16, Math.min(left, window.innerWidth - panelW - 16));
+      notifPanel.style.position = "fixed";
+      notifPanel.style.right = "auto";
       notifPanel.style.top = `${Math.round(top)}px`;
       notifPanel.style.left = `${Math.round(left)}px`;
+      notifPanel.style.width = `${Math.round(panelW)}px`;
     }
 
     notifBtn.addEventListener("click", (ev) => {
