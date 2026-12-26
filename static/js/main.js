@@ -22,13 +22,33 @@ document.addEventListener("DOMContentLoaded", () => {
   roleRadios.forEach((r) => r.addEventListener("change", syncRoleFields));
   syncRoleFields();
 
-  // 3. Chuông thông báo (Dropdown + Đánh dấu đã đọc)
+  // 3. Chuông thông báo (Đưa panel ra body để không bị navbar kẹp tọa độ + tự căn trong màn hình)
   const notifBtn = document.getElementById("notif-toggle-btn");
   const notifPanel = document.getElementById("notif-panel");
   if (notifBtn && notifPanel) {
+    document.body.appendChild(notifPanel);
+
+    function positionNotifPanel() {
+      const rect = notifBtn.getBoundingClientRect();
+      const panelW = Math.min(360, window.innerWidth - 32);
+      const top = Math.min(rect.bottom + 8, window.innerHeight - 180);
+      // Nếu chuông nằm gần mép trái thì mở thẳng sang phải từ mép trái nút chuông
+      let left = rect.left;
+      if (left + panelW > window.innerWidth - 16) {
+        left = rect.right - panelW;
+      }
+      left = Math.max(16, Math.min(left, window.innerWidth - panelW - 16));
+      notifPanel.style.position = "fixed";
+      notifPanel.style.right = "auto";
+      notifPanel.style.top = `${Math.round(top)}px`;
+      notifPanel.style.left = `${Math.round(left)}px`;
+      notifPanel.style.width = `${Math.round(panelW)}px`;
+    }
+
     notifBtn.addEventListener("click", (ev) => {
       ev.stopPropagation();
       const willOpen = !notifPanel.classList.contains("open");
+      if (willOpen) positionNotifPanel();
       notifPanel.classList.toggle("open", willOpen);
       if (willOpen) {
         const badge = document.getElementById("notif-unread-badge");
@@ -39,6 +59,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
     });
+    window.addEventListener("resize", () => {
+      if (notifPanel.classList.contains("open")) positionNotifPanel();
+    });
+    window.addEventListener("scroll", () => {
+      if (notifPanel.classList.contains("open")) positionNotifPanel();
+    }, { passive: true });
     document.addEventListener("click", (ev) => {
       if (!notifPanel.contains(ev.target) && ev.target !== notifBtn) {
         notifPanel.classList.remove("open");
@@ -115,11 +141,23 @@ function fillDemoLogin(email, password) {
   const passInput = document.getElementById("login-password");
   const form = document.getElementById("login-form");
   if (emailInput && passInput && form) {
+    emailInput.removeAttribute("readonly");
+    passInput.removeAttribute("readonly");
     emailInput.value = email;
     passInput.value = password;
     form.submit();
   }
 }
+
+// Đảm bảo trang Đăng nhập luôn trắng sạch khi mở hoặc bấm nút Back trình duyệt
+window.addEventListener("pageshow", () => {
+  const emailInput = document.getElementById("login-email");
+  const passInput = document.getElementById("login-password");
+  if (emailInput && passInput) {
+    emailInput.value = "";
+    passInput.value = "";
+  }
+});
 
 async function toggleSaveJob(jobId, btnEl) {
   try {
