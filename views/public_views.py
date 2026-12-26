@@ -907,15 +907,15 @@ def render_login_page(next_url: str = "", flash=None) -> str:
           Truy cập cổng Việc làm &amp; Thực tập CNTT theo đúng vai trò tài khoản
         </p>
 
-        <form id="login-form" action="/login" method="POST">
+        <form id="login-form" action="/login" method="POST" autocomplete="off">
           <input type="hidden" name="next" value="{e(next_url)}">
           <div class="form-group">
             <label>Địa chỉ Email</label>
-            <input type="email" id="login-email" name="email" class="form-control" placeholder="nhapemail@dthu.edu.vn" required>
+            <input type="email" id="login-email" name="email" class="form-control" placeholder="nhapemail@dthu.edu.vn" value="" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" required>
           </div>
           <div class="form-group">
             <label>Mật khẩu</label>
-            <input type="password" id="login-password" name="password" class="form-control" placeholder="••••••••" required>
+            <input type="password" id="login-password" name="password" class="form-control" placeholder="••••••••" value="" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" required>
           </div>
           <button type="submit" class="btn btn-primary btn-lg" style="width:100%">Đăng nhập ngay</button>
         </form>
@@ -948,7 +948,7 @@ def render_register_page(flash=None) -> str:
           Chọn vai trò để hệ thống mở đúng bộ công cụ dành cho bạn
         </p>
 
-        <form action="/register" method="POST">
+        <form action="/register" method="POST" autocomplete="off">
           <div class="form-group">
             <label>Bạn đăng ký với vai trò nào? *</label>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -978,7 +978,7 @@ def render_register_page(flash=None) -> str:
             </div>
             <div class="form-group">
               <label>Mật khẩu *</label>
-              <input type="password" name="password" class="form-control" minlength="6" placeholder="Tối thiểu 6 ký tự" required>
+              <input type="password" name="password" class="form-control" minlength="6" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" required>
             </div>
           </div>
 
